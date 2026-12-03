@@ -57,7 +57,7 @@ Every algorithm is implemented from first principles and explained in
 ### With Docker (simulation mode)
 
 ```bash
-git clone https://github.com/<you>/FindMyStuff-AI.git
+git clone https://github.com/hussainzia/FindMyStuff-AI.git
 cd FindMyStuff-AI
 docker compose up --build
 ```
