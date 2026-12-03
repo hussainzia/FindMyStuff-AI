@@ -30,6 +30,7 @@ include = ["findmystuff*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 markers = ["slow: end-to-end tests that take tens of seconds"]
 filterwarnings = ["ignore::DeprecationWarning"]
 
