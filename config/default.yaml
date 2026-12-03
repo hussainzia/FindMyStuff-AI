@@ -1,0 +1,90 @@
+# FindMyStuff default configuration.
+# Override with:  findmystuff serve --config my.yaml   or   FMS_CONFIG=my.yaml
+# Any key may also be overridden with environment variables, e.g. FMS_MODE=camera.
+
+mode: simulation            # simulation | camera
+data_dir: data/runtime      # SQLite database and snapshots live here
+
+camera:
+  source: 0                 # webcam index, video file path or RTSP/HTTP URL
+  width: 1280
+  height: 720
+  fps: 15                   # target processing rate
+
+detector:
+  backend: yolo             # yolo (closed-set COCO) | yolo-world (open vocabulary)
+  model: yolo11n.pt         # downloaded automatically by Ultralytics on first use
+  confidence: 0.35
+  iou: 0.5
+  imgsz: 640
+  device: cpu               # cpu | cuda:0 | mps
+  # Only keep these classes (COCO names for yolo11n). Empty list = everything.
+  classes: [cell phone, remote, book, cup, bottle, backpack, handbag, laptop, mouse,
+            keyboard, scissors, clock, umbrella, suitcase, sports ball, teddy bear, toothbrush]
+  # Open-vocabulary prompts for backend=yolo-world (model e.g. yolov8s-worldv2.pt)
+  vocabulary: [keys, wallet, glasses, phone, remote control, headphones]
+
+tracker:
+  max_age: 15
+  n_init: 3
+  max_cost: 0.75
+  w_iou: 0.6
+  w_app: 0.4
+
+memory:
+  min_match_score: 0.55
+  commit_after_s: 1.0
+  min_observations: 3
+  displacement_cm: 25
+  missing_after_s: 30
+  half_life_s: 21600       # 6 h: belief in a location halves every 6 hours unseen
+  sighting_interval_s: 2
+  snapshot_interval_s: 60
+  auto_register: false      # create objects automatically for unknown detections
+  auto_register_classes: []
+
+spatial:
+  anchor: center            # center (top-down camera) | bottom_center (angled camera, objects on the plane)
+  zone_snap_cm: 15
+
+room:
+  name: Study
+  size_cm: [500, 400]
+  zones:
+    - {name: Study table, kind: surface, color: "#3b82f6", aliases: [desk, table], polygon: [[30, 30], [190, 30], [190, 110], [30, 110]]}
+    - {name: Bookshelf, kind: surface, color: "#a855f7", aliases: [shelf, shelves], polygon: [[300, 20], [470, 20], [470, 60], [300, 60]]}
+    - {name: Charging station, kind: surface, color: "#22c55e", aliases: [charger, charging dock], polygon: [[400, 120], [470, 120], [470, 190], [400, 190]]}
+    - {name: Sofa, kind: surface, color: "#f59e0b", aliases: [couch], polygon: [[60, 260], [260, 260], [260, 360], [60, 360]]}
+    - {name: Coffee table, kind: surface, color: "#ef4444", aliases: [center table], polygon: [[300, 250], [420, 250], [420, 320], [300, 320]]}
+    - {name: Entrance shelf, kind: surface, color: "#14b8a6", aliases: [door shelf, entrance, key hook], polygon: [[440, 330], [490, 330], [490, 390], [440, 390]]}
+    - {name: Drawer, kind: storage, color: "#64748b", aliases: [desk drawer], polygon: [[200, 40], [250, 40], [250, 100], [200, 100]]}
+
+simulation:
+  fps: 10
+  seed: 7
+  position_noise_px: 2.0     # Gaussian noise on box coordinates
+  miss_rate: 0.08            # probability a visible object is not detected in a frame
+  false_positive_rate: 0.0   # spurious detections per frame
+  confidence_range: [0.55, 0.95]
+  camera_tilt: 0.18          # 0 = perfectly overhead; >0 = perspective view (needs homography)
+  missing_after_s: 12        # shorter than real life so the demo shows "missing" quickly
+  # Objects are drawn ~1.5× life size so they stay legible in a 500 cm room.
+  objects:
+    - {name: Wallet, class_name: wallet, color: "#92400e", size_cm: [20, 15], shape: rect, zone: Study table}
+    - {name: Keys, class_name: keys, color: "#eab308", size_cm: [16, 10], shape: keys, zone: Entrance shelf}
+    - {name: Spare keys, class_name: keys, color: "#cbd5e1", size_cm: [16, 10], shape: keys, zone: Drawer}
+    - {name: Glasses, class_name: glasses, color: "#0ea5e9", size_cm: [22, 9], shape: glasses, zone: Bookshelf}
+    - {name: Phone, class_name: cell phone, color: "#111827", size_cm: [11, 22], shape: phone, zone: Charging station}
+    - {name: TV remote, class_name: remote, color: "#7c3aed", size_cm: [8, 26], shape: rect, zone: Coffee table}
+    - {name: Headphones, class_name: headphones, color: "#db2777", size_cm: [22, 22], shape: ring, zone: Sofa}
+
+integrations:
+  serial:                   # forward events to an Arduino (pip install pyserial)
+    enabled: false
+    port: /dev/ttyACM0      # Windows: COM3
+    baud: 115200
+
+server:
+  host: 127.0.0.1
+  port: 8000
+  cors_origins: ["http://localhost:5173", "http://127.0.0.1:5173"]

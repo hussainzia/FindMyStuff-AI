@@ -1,0 +1,5 @@
+# Camera mode: Ultralytics YOLO (pulls in PyTorch). For CPU-only machines, install the
+# smaller CPU build of PyTorch first:  pip install torch --index-url https://download.pytorch.org/whl/cpu
+ultralytics>=8.3
+# Optional: forward events to an Arduino over USB serial
+pyserial>=3.5

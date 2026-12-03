@@ -1,0 +1,7 @@
+# Core runtime (simulation mode, API, dashboard). Camera mode also needs requirements-yolo.txt.
+numpy>=1.24
+opencv-python-headless>=4.8
+fastapi>=0.110
+uvicorn[standard]>=0.27
+pydantic>=2.5
+PyYAML>=6.0

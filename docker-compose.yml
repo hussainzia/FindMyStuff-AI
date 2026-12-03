@@ -1,0 +1,25 @@
+# Simulation mode (no camera needed):   docker compose up --build
+# Camera mode with a USB webcam:         docker compose --profile camera up --build findmystuff-camera
+services:
+  findmystuff:
+    build: .
+    ports: ["8000:8000"]
+    volumes: ["fms-data:/data"]
+    environment:
+      FMS_MODE: simulation
+
+  findmystuff-camera:
+    profiles: ["camera"]
+    build:
+      context: .
+      args: { WITH_YOLO: "true" }
+    ports: ["8000:8000"]
+    volumes: ["fms-data:/data"]
+    devices: ["/dev/video0:/dev/video0"]
+    group_add: ["video"]
+    environment:
+      FMS_MODE: camera
+      FMS_CAMERA__SOURCE: "0"
+
+volumes:
+  fms-data:

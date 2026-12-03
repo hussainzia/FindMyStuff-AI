@@ -1,0 +1,29 @@
+# Synthetic "day in the life" scenario for the simulation.
+#
+# `findmystuff seed-demo` replays these actions on a virtual clock through the
+# real pipeline (rendering → detection → tracking → memory), so the timeline,
+# habits and lost-object search have history to work with.
+# Everything it produces is stored in simulation.db and tagged source=simulation.
+#
+# t: hours from the start of the simulated period (scaled to --hours)
+# action: move (to a zone, or x/y in cm) | hide | show
+#
+# The day repeats `days` times (with small random variations in where objects
+# land inside each zone), which is what gives the habit model something to learn.
+
+days: 3
+actions:
+  - {t: 0.5,  action: move, object: Phone,      to: Study table}
+  - {t: 0.6,  action: move, object: Glasses,    to: Study table}
+  - {t: 1.5,  action: move, object: Keys,       to: Study table}
+  - {t: 2.0,  action: move, object: Wallet,     to: Entrance shelf}
+  - {t: 3.0,  action: move, object: Keys,       to: Entrance shelf}
+  - {t: 3.2,  action: move, object: Phone,      to: Coffee table}
+  - {t: 4.0,  action: move, object: TV remote,  to: Sofa}
+  - {t: 4.5,  action: move, object: Glasses,    to: Coffee table}
+  - {t: 5.0,  action: move, object: Headphones, to: Study table}
+  - {t: 6.5,  action: move, object: Phone,      to: Charging station}
+  - {t: 7.0,  action: move, object: Wallet,     to: Study table}
+  - {t: 7.5,  action: move, object: Glasses,    to: Bookshelf}
+  - {t: 7.8,  action: move, object: TV remote,  to: Coffee table}
+  - {t: 7.9,  action: move, object: Headphones, to: Sofa}

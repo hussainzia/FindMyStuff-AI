@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
+build/
+dist/
+
+# Runtime data (databases, snapshots) — private, never commit
+data/runtime/
+*.db
+*.db-wal
+*.db-shm
+
+# Model weights (downloaded automatically)
+*.pt
+*.onnx
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+.env
