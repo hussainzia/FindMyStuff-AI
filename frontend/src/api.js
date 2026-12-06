@@ -7,6 +7,11 @@ async function request(method, path, body) {
     body: body ? JSON.stringify(body) : undefined,
   })
   if (res.status === 204) return null
+  if (res.status === 401) {
+    // The server has an API key and this browser isn't signed in (or the cookie expired).
+    window.location.assign('/login')
+    throw new Error('Sign-in required')
+  }
   const data = await res.json().catch(() => ({}))
   if (!res.ok) {
     const detail = typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail ?? data)
