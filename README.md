@@ -174,7 +174,7 @@ most of the time, and a GPU or an exported NCNN/ONNX model improves it.
 
 ```bash
 pip install -r requirements-dev.txt
-pytest -q          # 134 tests, ~45 s
+pytest -q          # 145 tests, ~45 s
 ruff check .
 ```
 
@@ -182,8 +182,59 @@ The tests cover each algorithm (the Hungarian solver against SciPy and brute
 force, homography against OpenCV, A4 detection on synthetic images), the
 tracker, memory debouncing and events, query parsing, search, the database,
 every API endpoint, and end-to-end runs of the full pipeline in simulation.
-GitHub Actions runs lint, tests, a short accuracy check, the dashboard build
-and a Docker build with a smoke test.
+GitHub Actions runs lint, tests, a short accuracy check, a 30-second load test,
+a backup, the dashboard build and a Docker build with a smoke test.
+
+## Running it safely
+
+### Sign-in (API key)
+The dashboard shows your camera and where your things are, so protect it before anyone else can reach it.
+With the default host (`127.0.0.1`) only your own computer can connect, and no key is needed.
+To use it from your phone or another machine:
+
+```bash
+export FMS_SERVER__API_KEY=$(python -m findmystuff.cli new-key)
+findmystuff serve --host 0.0.0.0
+```
+
+Open the dashboard and enter the key once. It sets an HttpOnly cookie that holds a hash of the key, not the key itself.
+Scripts send `X-API-Key: <key>` or `Authorization: Bearer <key>`. `/api/health` stays open for health checks.
+The server logs a warning if it listens beyond `127.0.0.1` without a key.
+With Docker, set `FMS_API_KEY` before `docker compose up`. The compose file binds to `127.0.0.1` by default.
+For use outside your home network, put it behind HTTPS (for example Caddy or a Cloudflare Tunnel) and set `FMS_SERVER__SECURE_COOKIE=true`.
+
+### Monitoring
+`GET /api/metrics` returns Prometheus metrics: requests and latency per route, rejected sign-ins, pipeline FPS and per-frame
+latency, whether the pipeline is running or has an error, and row counts. Example alerts:
+
+| Alert | Expression |
+|---|---|
+| Pipeline stopped | `fms_pipeline_running == 0 or fms_pipeline_error == 1` |
+| Running slow | `fms_pipeline_fps < 0.5 * fms_pipeline_target_fps` for 5 min |
+| Someone guessing the key | `increase(fms_auth_failures_total[10m]) > 20` |
+
+### Backups and recovery
+
+```bash
+findmystuff backup --keep 7                 # safe while running → backups/findmystuff-<time>.tar.gz
+findmystuff restore backups/findmystuff-20261206-101500.tar.gz --yes   # stop the server first
+```
+
+Backups use SQLite's online backup API, so the copy is consistent even while the pipeline writes.
+Restore checks the archive first: it rejects paths that escape the data folder and runs an integrity check on every database.
+It then moves the current data to `data/runtime.before-restore-<time>` instead of deleting it, so you can undo it.
+For a daily backup, add `findmystuff backup --keep 7` to cron and copy the `backups/` folder to another disk.
+
+### Load testing
+
+```bash
+findmystuff serve                                     # terminal 1
+python scripts/loadtest.py --users 20 --seconds 30    # terminal 2
+```
+
+Simulated users poll status, list objects, ask questions and read history the way the dashboard does, while the vision
+pipeline keeps running. The test fails if more than 1% of requests error or p95 latency exceeds 300 ms. Measured on a small
+cloud machine in simulation mode with 20 users: about 616 requests/s, p50 25 ms, p95 79 ms, no errors.
 
 ## Repository layout
 
@@ -214,6 +265,7 @@ tests/
 * The dashboard's font is bundled, so nothing is fetched from font CDNs.
 * Snapshots are small crops around objects, keeping only the newest few per object.
 * **Clear memory** in the dashboard (or `POST /api/memory/reset`) wipes locations, events, sightings and snapshots.
+* Backups contain your history and snapshots: keep them somewhere private (`backups/` is ignored by git).
 * Be considerate about pointing cameras at shared spaces, and tell the people who live there.
 
 ## Known limitations
