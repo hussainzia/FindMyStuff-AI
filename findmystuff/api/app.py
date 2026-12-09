@@ -17,6 +17,8 @@ from pydantic import BaseModel, Field
 from .. import __version__
 from ..config import REPO_ROOT, load_config
 from ..engine import Engine
+from . import metrics as metrics_mod
+from . import security
 
 log = logging.getLogger("findmystuff.api")
 
@@ -97,6 +99,18 @@ def create_app(cfg: dict | None = None, start_engine: bool = True) -> FastAPI:
                   description="AI-powered spatial memory for everyday objects.")
     app.add_middleware(CORSMiddleware, allow_origins=cfg["server"].get("cors_origins", []),
                        allow_methods=["*"], allow_headers=["*"])
+    # Order matters: the API-key check is added first so the metrics middleware (added last, outermost)
+    # also counts rejected requests.
+    security.install(app, cfg)
+    metrics_mod.install(app)
+
+    @app.middleware("http")
+    async def security_headers(request: Request, call_next):
+        response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "no-referrer")
+        return response
 
     def eng(request: Request) -> Engine:
         return request.app.state.engine

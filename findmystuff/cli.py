@@ -26,7 +26,10 @@ def cmd_serve(args) -> None:
         cfg["camera"]["source"] = args.source
     host = args.host or cfg["server"]["host"]
     port = args.port or cfg["server"]["port"]
+    from .api.security import configured_key, warn_if_exposed
+
     print(f"FindMyStuff ({cfg['mode']} mode) → http://{host}:{port}")
+    warn_if_exposed(host, configured_key(cfg))
     uvicorn.run(create_app(cfg), host=host, port=port, log_level="info")
 
 
@@ -74,6 +77,31 @@ def cmd_benchmark(args) -> None:
     e.close()
 
 
+def cmd_backup(args) -> None:
+    from .storage.backup import create_backup
+
+    cfg = _cfg(args, data_dir=args.data_dir)
+    out = create_backup(cfg["data_dir"], args.out, args.keep)
+    print(f"backup written: {out}")
+
+
+def cmd_restore(args) -> None:
+    from .storage.backup import restore_backup
+
+    cfg = _cfg(args, data_dir=args.data_dir)
+    if not args.yes:
+        print("Stop the FindMyStuff server first, then run again with --yes.\n"
+              f"This replaces {cfg['data_dir']} (the current data is moved aside, not deleted).")
+        sys.exit(2)
+    print(json.dumps(restore_backup(args.archive, cfg["data_dir"]), indent=2))
+
+
+def cmd_new_key(args) -> None:
+    from .api.security import generate_key
+
+    print(generate_key())
+
+
 def main(argv=None) -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     p = argparse.ArgumentParser(prog="findmystuff", description="AI-powered spatial memory for everyday objects")
@@ -87,6 +115,21 @@ def main(argv=None) -> None:
     s.add_argument("--port", type=int)
     s.add_argument("--data-dir")
     s.set_defaults(func=cmd_serve)
+
+    s = sub.add_parser("backup", help="back up databases and snapshots (safe while running)")
+    s.add_argument("--out", help="archive path (default backups/findmystuff-<time>.tar.gz)")
+    s.add_argument("--keep", type=int, help="keep only the newest N backups in that folder")
+    s.add_argument("--data-dir")
+    s.set_defaults(func=cmd_backup)
+
+    s = sub.add_parser("restore", help="restore a backup (stop the server first)")
+    s.add_argument("archive")
+    s.add_argument("--yes", action="store_true", help="confirm the server is stopped")
+    s.add_argument("--data-dir")
+    s.set_defaults(func=cmd_restore)
+
+    s = sub.add_parser("new-key", help="print a random API key for FMS_SERVER__API_KEY")
+    s.set_defaults(func=cmd_new_key)
 
     s = sub.add_parser("seed-demo", help="generate synthetic history by running the simulator on a virtual clock")
     s.add_argument("--hours", type=float, default=24)

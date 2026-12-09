@@ -24,6 +24,14 @@ jobs:
         run: pytest -q
       - name: Simulation accuracy check
         run: python scripts/evaluate_simulation.py --minutes 3
+      - name: Load test (20 users, 30 s, pipeline running)
+        env:
+          FMS_SERVER__API_KEY: ci-load-test-key
+        run: |
+          python -m findmystuff.cli serve --data-dir /tmp/fms-load &
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:8000/api/health && break; sleep 1; done
+          python scripts/loadtest.py --users 20 --seconds 30 --key ci-load-test-key --max-p95-ms 500
+          python -m findmystuff.cli backup --data-dir /tmp/fms-load --out /tmp/fms-backup.tar.gz
 
   frontend:
     runs-on: ubuntu-latest

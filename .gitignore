@@ -29,3 +29,12 @@ frontend/dist/
 .DS_Store
 Thumbs.db
 .env
+
+# Secrets: never commit
+secrets.h
+*.pem
+*.key
+
+# Backups contain your object history and snapshots
+backups/
+*.tar.gz.partial
