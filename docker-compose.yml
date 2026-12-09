@@ -1,24 +1,30 @@
 # Simulation mode (no camera needed):   docker compose up --build
 # Camera mode with a USB webcam:         docker compose --profile camera up --build findmystuff-camera
+#
+# Ports are bound to 127.0.0.1: only this computer can open the dashboard. To use it from your phone,
+# change "127.0.0.1:8000:8000" to "8000:8000" AND set a key first:
+#   export FMS_API_KEY=$(python -m findmystuff.cli new-key)    (or any long random string)
 services:
   findmystuff:
     build: .
-    ports: ["8000:8000"]
+    ports: ["127.0.0.1:8000:8000"]
     volumes: ["fms-data:/data"]
     environment:
       FMS_MODE: simulation
+      FMS_SERVER__API_KEY: ${FMS_API_KEY:-}
 
   findmystuff-camera:
     profiles: ["camera"]
     build:
       context: .
       args: { WITH_YOLO: "true" }
-    ports: ["8000:8000"]
+    ports: ["127.0.0.1:8000:8000"]
     volumes: ["fms-data:/data"]
     devices: ["/dev/video0:/dev/video0"]
     group_add: ["video"]
     environment:
       FMS_MODE: camera
+      FMS_SERVER__API_KEY: ${FMS_API_KEY:-}
       FMS_CAMERA__SOURCE: "0"
 
 volumes:

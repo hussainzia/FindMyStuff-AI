@@ -88,3 +88,7 @@ server:
   host: 127.0.0.1
   port: 8000
   cors_origins: ["http://localhost:5173", "http://127.0.0.1:5173"]
+  # Required before listening on anything other than 127.0.0.1. Set it with FMS_SERVER__API_KEY rather
+  # than writing it here. Generate one with:  python -m findmystuff.cli new-key
+  api_key: ""
+  secure_cookie: false      # set true when serving over HTTPS
