@@ -9,7 +9,7 @@ COPY frontend/ ./
 RUN npm run build
 
 # ---- 2. Python runtime ----------------------------------------------------------
-FROM python:3.12-slim
+FROM python:3.13-slim
 # Build with --build-arg WITH_YOLO=true for camera mode (adds CPU PyTorch + Ultralytics, ~1 GB).
 ARG WITH_YOLO=false
 ENV PYTHONDONTWRITEBYTECODE=1 \
